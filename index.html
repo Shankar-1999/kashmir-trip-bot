@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kashmir & Delhi Travel Hub</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --user-msg: #0284c7;
+      --bot-msg: #1e293b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header h1 { font-size: 1rem; font-weight: 700; }
+    header p { font-size: 0.75rem; color: var(--muted); }
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-dark);
+      color: #fff;
+      border-color: var(--accent-dark);
+    }
+    main {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    #chat-view, #map-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    #map-view.hidden, #chat-view.hidden { display: none; }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-msg);
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot-msg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .map-link-btn {
+      display: inline-block;
+      margin: 4px 0;
+      padding: 4px 10px;
+      background: #0f766e;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .quick-prompts {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 12px;
+      scrollbar-width: none;
+    }
+    .chip {
+      flex: 0 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    button[type="submit"] {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      padding: 0 18px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #map { flex: 1; width: 100%; }
+    .place-list {
+      max-height: 36%;
+      overflow-y: auto;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+    }
+    .place-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .place-card strong { display: block; color: var(--accent); margin-bottom: 2px; }
+    .place-card a { color: #34d399; text-decoration: none; font-size: 0.72rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🏔️ Kashmir & Delhi Trip Hub</h1>
+      <p>Explore travel, food, and attractions</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
+      <button class="tab-btn" onclick="switchTab('map')">🗺️ Map</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- CHAT VIEW -->
+    <section id="chat-view">
+      <div id="messages">
+        <div class="msg bot">Welcome! Ask me about travel, food, and attractions in Delhi and Kashmir. Place recommendations include clickable Google Maps links.</div>
+      </div>
+
+      <div class="quick-prompts">
+        <button class="chip" onclick="sendQuick('Recommend popular restaurants in Delhi and Kashmir with map links.')">🍽️ Food Maps</button>
+        <button class="chip" onclick="sendQuick('What are some popular attractions in Delhi?')">🕌 Delhi</button>
+        <button class="chip" onclick="sendQuick('What can I do in Gulmarg? Include practical travel tips.')">🚡 Gulmarg</button>
+        <button class="chip" onclick="sendQuick('What are some ways to travel between destinations in Kashmir?')">🚌 Kashmir Travel</button>
+        <button class="chip" onclick="sendQuick('List all must-try veg and non-veg Kashmiri dishes.')">🍛 Must-Try Food</button>
+      </div>
+
+      <form id="chat-form">
+        <input type="text" id="user-input" placeholder="Ask about travel, food, attractions, maps..." autocomplete="off" required />
+        <button type="submit">Send</button>
+      </form>
+    </section>
+
+    <!-- MAP VIEW -->
+    <section id="map-view" class="hidden">
+      <div id="map"></div>
+      <div class="place-list" id="place-list"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Replace with your live Cloudflare Worker URL after deploying
+    const WORKER_URL = "https://kashmir-bot.coolshankarmohapatra100.workers.dev";
+
+    const PLACES = [
+      { name: "Swaminarayan Akshardham Delhi", category: "Temple", lat: 28.6127, lng: 77.2773 },
+      { name: "New Delhi Railway Station", category: "Railway station", lat: 28.6428, lng: 77.2191 },
+      { name: "Srinagar Railway Station", category: "Railway station", lat: 34.0322, lng: 74.8058 },
+      { name: "Dal Lake Srinagar", category: "Lake", lat: 34.1106, lng: 74.8682 },
+      { name: "Tangmarg Market", category: "Market", lat: 34.0581, lng: 74.4267 },
+      { name: "Gulmarg Gondola", category: "Attraction", lat: 34.0484, lng: 74.3805 },
+      { name: "Sonamarg", category: "Destination", lat: 34.3036, lng: 75.2932 },
+      { name: "Betaab Valley Pahalgam", category: "Valley", lat: 34.0044, lng: 75.3834 },
+    ];
+
+    const history = [];
+    let mapInitialized = false;
+    let map;
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((b, i) => {
+        b.classList.toggle("active", (tab === "chat" && i === 0) || (tab === "map" && i === 1));
+      });
+      document.getElementById("chat-view").classList.toggle("hidden", tab !== "chat");
+      document.getElementById("map-view").classList.toggle("hidden", tab !== "map");
+      if (tab === "map" && !mapInitialized) initMap();
+      if (tab === "map" && map) setTimeout(() => map.invalidateSize(), 100);
+    }
+
+    function initMap() {
+      map = L.map("map").setView([34.0837, 74.7973], 8);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap",
+      }).addTo(map);
+
+      const listEl = document.getElementById("place-list");
+      PLACES.forEach((p) => {
+        const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}`;
+        const marker = L.marker([p.lat, p.lng]).addTo(map)
+          .bindPopup(`<b>${p.name}</b><br>${p.category}<br><a href="${gmapUrl}" target="_blank">Open in Google Maps →</a>`);
+
+        const card = document.createElement("div");
+        card.className = "place-card";
+        card.innerHTML = `<strong>${p.name}</strong><div>${p.category}</div><a href="${gmapUrl}" target="_blank" onclick="event.stopPropagation()">Open in Google Maps →</a>`;
+        card.onclick = () => {
+          map.setView([p.lat, p.lng], 13);
+          marker.openPopup();
+        };
+        listEl.appendChild(card);
+      });
+      mapInitialized = true;
+    }
+
+    function formatLinks(text) {
+      const escaped = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped
+        .replace(/(https:\/\/www\.google\.com\/maps[^\s)\]]+)/g, '<a class="map-link-btn" href="$1" target="_blank" rel="noopener">📍 Open in Google Maps →</a>')
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function addMessage(text, role) {
+      const messages = document.getElementById("messages");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.innerHTML = role === "bot" ? formatLinks(text) : text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    function sendQuick(text) {
+      document.getElementById("user-input").value = text;
+      document.getElementById("chat-form").dispatchEvent(new Event("submit"));
+    }
+
+    document.getElementById("chat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("user-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      input.value = "";
+      const thinking = addMessage("Thinking...", "bot");
+
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, history }),
+        });
+        const data = await res.json();
+        const reply = data.reply || "No response received.";
+        thinking.innerHTML = formatLinks(reply);
+        history.push({ role: "user", text }, { role: "model", text: reply });
+      } catch (err) {
+        thinking.textContent = "Could not reach Worker. Make sure WORKER_URL is updated in index.html.";
+      }
+    });
+  </script>
+</body>
+</html>
