@@ -19,7 +19,8 @@ export default {
     When mentioning a hotel, restaurant, station, or attraction, include a direct Google Maps link in this format: https://www.google.com/maps/search/?api=1&query=PLACE_NAME.`;
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.
+GEMINI_API_KEYGEMINI_API_KEY}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
